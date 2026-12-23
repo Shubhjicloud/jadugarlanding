@@ -7,7 +7,7 @@
     <title>Join Our Telegram</title>
 
     <link rel="stylesheet" href="style.css">
-<!-- Meta Pixel Code -->
+
 <!-- Meta Pixel Code -->
 <script>
 !function(f,b,e,v,n,t,s)
@@ -18,48 +18,12 @@ n.queue=[];t=b.createElement(e);t.async=!0;
 t.src=v;s=b.getElementsByTagName(e)[0];
 s.parentNode.insertBefore(t,s)}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
-
-// Pixel sirf ek baar init hoga
-if (!window.__pixelInitDone) {
-  window.__pixelInitDone = true;
-  fbq('set', 'autoConfig', false, '1835660101207369');
-  fbq('init', '1835660101207369');
-  fbq('track', 'PageView');
-}
-
-// Telegram button click -> Subscribe (sirf ek baar bind hoga)
-if (!window.__tgSubscribeBound) {
-  window.__tgSubscribeBound = true;
-
-  document.addEventListener('click', function (e) {
-    var el = e.target.closest('a, button');
-    if (!el) return;
-
-    var text = (el.innerText || '').trim().toLowerCase();
-    var href = (el.getAttribute('href') || '').toLowerCase();
-
-    var isTelegram =
-      text.includes('join telegram') ||
-      href.includes('t.me/') ||
-      href.includes('telegram.me/');
-
-    if (!isTelegram) return;
-
-    // 2 second cooldown (double click / double script dono se bachata hai)
-    var now = Date.now();
-    if (window.tgLastFired && now - window.tgLastFired < 2000) return;
-    window.__tgLastFired = now;
-
-    fbq('track', 'Subscribe');
-  });
-}
+fbq('init', '1497034592495811');
+fbq('track', 'PageView');
 </script>
 <noscript><img height="1" width="1" style="display:none"
-src="https://www.facebook.com/tr?id=1835660101207369&ev=PageView&noscript=1"
+src="https://www.facebook.com/tr?id=1497034592495811&ev=PageView&noscript=1"
 /></noscript>
-<!-- End Meta Pixel Code -->
-<!-- End Meta Pixel Code -->
-
 <!-- End Meta Pixel Code -->
 </head>
 
@@ -96,7 +60,7 @@ src="https://www.facebook.com/tr?id=1835660101207369&ev=PageView&noscript=1"
             <div class="ring ring-two"></div>
 
             <div class="profile">
-    <img src="profile.png" alt="Profile">
+                <img src="profile.png" alt="Profile">
             </div>
 
         </div>
@@ -115,18 +79,18 @@ src="https://www.facebook.com/tr?id=1835660101207369&ev=PageView&noscript=1"
         </p>
 
 
-        <!-- Button -->
-<a href="https://t.me/+B14PLIG36CwxYTc1"
-   class="telegram-btn"
-   id="join-telegram">
+        <!-- Button (href = fallback, JS replaces it with a unique tracked link) -->
+        <a href="https://t.me/+gAdEMxYmpug5NDJl"
+           class="telegram-btn"
+           id="join-telegram">
 
-    <span class="telegram-icon">➤</span>
+            <span class="telegram-icon">➤</span>
 
-    <span>JOIN TELEGRAM</span>
+            <span class="btn-label">JOIN TELEGRAM</span>
 
-    <span class="arrow">→</span>
+            <span class="arrow">→</span>
 
-</a>
+        </a>
 
 
         <!-- Small Info -->
@@ -138,7 +102,7 @@ src="https://www.facebook.com/tr?id=1835660101207369&ev=PageView&noscript=1"
             </div>
 
             <p>
-                <strong>5,000+</strong> members already joined
+                <strong>Free to join.</strong> Takes a few seconds.
             </p>
         </div>
 
@@ -170,6 +134,86 @@ src="https://www.facebook.com/tr?id=1835660101207369&ev=PageView&noscript=1"
 
 
     <script src="script.js"></script>
+
+    <!-- Tracking: unique invite link per click -->
+    <script>
+    (function () {
+        // ===== Settings =====
+        var CONFIG = {
+            WORKER_URL: 'https://WORKER-URL-BAAD-MEIN', // deploy ke baad yahan Worker ka URL daalna
+            FALLBACK_LINK: 'https://t.me/+gAdEMxYmpug5NDJl',
+            TIMEOUT_MS: 4000
+        };
+
+        var btn = document.getElementById('join-telegram');
+        if (!btn) return;
+        var label = btn.querySelector('.btn-label');
+        var originalLabel = label ? label.textContent : '';
+
+        function getCookie(name) {
+            var m = document.cookie.match('(?:^|; )' + name + '=([^;]*)');
+            return m ? decodeURIComponent(m[1]) : null;
+        }
+
+        function setLoading(on) {
+            if (on) {
+                btn.setAttribute('data-busy', '1');
+                btn.setAttribute('aria-busy', 'true');
+                if (label) label.textContent = 'OPENING TELEGRAM...';
+            } else {
+                btn.removeAttribute('data-busy');
+                btn.removeAttribute('aria-busy');
+                if (label) label.textContent = originalLabel;
+            }
+        }
+
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            if (btn.getAttribute('data-busy')) return; // double click se bachav
+            setLoading(true);
+
+            // Browser-side signal for Meta (Subscribe sirf Worker/CAPI se jayega)
+            if (typeof fbq === 'function') fbq('track', 'Lead');
+
+            var q = new URLSearchParams(window.location.search);
+            var payload = {
+                campaign_id: q.get('campaign_id') || 'organic',
+                adset_id: q.get('adset_id'),
+                ad_id: q.get('ad_id'),
+                fbclid: q.get('fbclid'),
+                fbc: getCookie('_fbc'),
+                fbp: getCookie('_fbp')
+            };
+
+            var ctrl = new AbortController();
+            var timer = setTimeout(function () { ctrl.abort(); }, CONFIG.TIMEOUT_MS);
+
+            function go(link) {
+                clearTimeout(timer);
+                window.location.href = link;
+            }
+
+            fetch(CONFIG.WORKER_URL + '/create-link', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+                signal: ctrl.signal
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                go(d && d.telegram_link ? d.telegram_link : CONFIG.FALLBACK_LINK);
+            })
+            .catch(function () {
+                go(CONFIG.FALLBACK_LINK);
+            });
+        });
+
+        // Back dabane par button dobara kaam kare
+        window.addEventListener('pageshow', function (e) {
+            if (e.persisted) setLoading(false);
+        });
+    })();
+    </script>
 
 </body>
 </html>
